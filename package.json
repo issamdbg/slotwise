@@ -1,0 +1,36 @@
+{
+  "name": "slotwise",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Timezone-safe scheduling and appointment management platform with collision-free booking",
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @slotwise/api --filter @slotwise/web dev",
+    "dev:api": "pnpm --filter @slotwise/api dev",
+    "dev:web": "pnpm --filter @slotwise/web dev",
+    "dev:worker": "pnpm --filter @slotwise/worker dev",
+    "build": "pnpm --filter @slotwise/contracts build && pnpm --filter @slotwise/api build && pnpm --filter @slotwise/worker build && pnpm --filter @slotwise/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,yaml}\"",
+    "test": "vitest run tests/",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@prisma/client": "^6.2.1",
+    "prisma": "^6.2.1",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}
+

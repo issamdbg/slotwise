@@ -1,0 +1,37 @@
+export enum UserRole {
+  BUSINESS_OWNER = 'BUSINESS_OWNER',
+  SCHEDULER = 'SCHEDULER',
+  STAFF_MEMBER = 'STAFF_MEMBER',
+  CUSTOMER = 'CUSTOMER'
+}
+
+export enum AppointmentState {
+  CONFIRMED = 'CONFIRMED',
+  RESCHEDULED = 'RESCHEDULED',
+  CANCELED = 'CANCELED',
+  COMPLETED = 'COMPLETED',
+  NO_SHOW = 'NO_SHOW'
+}
+
+export enum Weekday {
+  MONDAY = 'MONDAY',
+  TUESDAY = 'TUESDAY',
+  WEDNESDAY = 'WEDNESDAY',
+  THURSDAY = 'THURSDAY',
+  FRIDAY = 'FRIDAY',
+  SATURDAY = 'SATURDAY',
+  SUNDAY = 'SUNDAY'
+}
+
+export enum ExceptionKind {
+  CLOSED = 'CLOSED',
+  OVERRIDE_HOURS = 'OVERRIDE_HOURS'
+}
+
+export enum ReminderState {
+  PENDING = 'PENDING',
+  DISPATCHED = 'DISPATCHED',
+  SKIPPED = 'SKIPPED',
+  FAILED = 'FAILED'
+}
+

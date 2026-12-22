@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# secrets / certs
+*.pem
+*.key
+
+# local data
+*.db
+*.sqlite
+data/
+minio-data/
+logs/
+*.log
+
+# tests
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# misc
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,309 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  BUSINESS_OWNER
+  SCHEDULER
+  STAFF_MEMBER
+  CUSTOMER
+}
+
+enum AppointmentState {
+  CONFIRMED
+  RESCHEDULED
+  CANCELED
+  COMPLETED
+  NO_SHOW
+}
+
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum ExceptionKind {
+  CLOSED
+  OVERRIDE_HOURS
+}
+
+enum ReminderState {
+  PENDING
+  DISPATCHED
+  SKIPPED
+  FAILED
+}
+
+model User {
+  id           String           @id @default(uuid())
+  email        String           @unique
+  passwordHash String
+  name         String
+  role         UserRole         @default(CUSTOMER)
+  businessId   String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  business     Business?        @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  memberships  BusinessMember[]
+  staffProfile StaffProfile?
+  sessions     Session[]
+  customers    Customer[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Business {
+  id                 String           @id @default(uuid())
+  slug               String           @unique
+  name               String
+  defaultTimeZone    String           @default("America/New_York")
+  bookingHorizonDays Int              @default(60)
+  minLeadMinutes     Int              @default(120) // 2 hours
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  users              User[]
+  members            BusinessMember[]
+  staffProfiles      StaffProfile[]
+  services           Service[]
+  customers          Customer[]
+  appointments       Appointment[]
+
+  @@map("businesses")
+}
+
+model BusinessMember {
+  id         String   @id @default(uuid())
+  businessId String
+  userId     String
+  role       UserRole
+  createdAt  DateTime @default(now())
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@map("business_members")
+}
+
+model StaffProfile {
+  id           String                  @id @default(uuid())
+  businessId   String
+  userId       String                  @unique
+  timeZone     String                  @default("America/New_York")
+  active       Boolean                 @default(true)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  business     Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  services     StaffService[]
+  rules        AvailabilityRule[]
+  exceptions   AvailabilityException[]
+  appointments Appointment[]
+
+  @@map("staff_profiles")
+}
+
+model Service {
+  id                  String         @id @default(uuid())
+  businessId          String
+  name                String
+  description         String?
+  durationMinutes     Int            @default(45)
+  bufferBeforeMinutes Int            @default(0)
+  bufferAfterMinutes  Int            @default(15)
+  priceMinor          Int?           @default(10000) // $100.00
+  active              Boolean        @default(true)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  business            Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staffAssignments    StaffService[]
+  appointments        Appointment[]
+
+  @@map("services")
+}
+
+model StaffService {
+  id         String       @id @default(uuid())
+  businessId String
+  staffId    String
+  serviceId  String
+  createdAt  DateTime     @default(now())
+
+  staff      StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service    Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+  @@map("staff_services")
+}
+
+model AvailabilityRule {
+  id         String       @id @default(uuid())
+  businessId String
+  staffId    String
+  weekday    Weekday
+  localStart String       // "09:00"
+  localEnd   String       // "17:00"
+  createdAt  DateTime     @default(now())
+
+  staff      StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("availability_rules")
+}
+
+model AvailabilityException {
+  id         String        @id @default(uuid())
+  businessId String
+  staffId    String
+  localDate  String        // "YYYY-MM-DD"
+  kind       ExceptionKind @default(CLOSED)
+  localStart String?       // optional for OVERRIDE_HOURS
+  localEnd   String?
+  createdAt  DateTime      @default(now())
+
+  staff      StaffProfile  @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("availability_exceptions")
+}
+
+model Customer {
+  id              String        @id @default(uuid())
+  businessId      String
+  userId          String?
+  name            String
+  emailNormalized String
+  phone           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  business        Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user            User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointments    Appointment[]
+
+  @@unique([businessId, emailNormalized])
+  @@map("customers")
+}
+
+model Appointment {
+  id               String              @id @default(uuid())
+  businessId       String
+  staffId          String
+  serviceId        String
+  customerId       String
+  startsAt         DateTime
+  endsAt           DateTime
+  occupiedStart    DateTime
+  occupiedEnd      DateTime
+  state            AppointmentState    @default(CONFIRMED)
+  timeZoneSnapshot String              @default("America/New_York")
+  version          Int                 @default(1)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  business         Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff            StaffProfile        @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service          Service             @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  customer         Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  changes          AppointmentChange[]
+  tokens           ManagementToken[]
+  reminders        Reminder[]
+
+  @@index([staffId, occupiedStart, occupiedEnd])
+  @@map("appointments")
+}
+
+model AppointmentChange {
+  id            String      @id @default(uuid())
+  businessId    String
+  appointmentId String
+  actorId       String?
+  changeType    String      // "CREATED" | "RESCHEDULED" | "CANCELED"
+  beforeJson    Json?
+  afterJson     Json?
+  createdAt     DateTime    @default(now())
+
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("appointment_changes")
+}
+
+model BookingRequest {
+  id             String   @id @default(uuid())
+  businessId     String
+  idempotencyKey String   @unique
+  customerScope  String
+  appointmentId  String
+  createdAt      DateTime @default(now())
+
+  @@map("booking_requests")
+}
+
+model ManagementToken {
+  id            String      @id @default(uuid())
+  appointmentId String
+  tokenHash     String      @unique
+  purpose       String      @default("MANAGE")
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("management_tokens")
+}
+
+model Reminder {
+  id                 String        @id @default(uuid())
+  businessId         String
+  appointmentId      String
+  appointmentVersion Int
+  scheduledAt        DateTime
+  state              ReminderState @default(PENDING)
+  createdAt          DateTime      @default(now())
+
+  appointment        Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("reminders")
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid())
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payloadJson   Json
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  createdAt     DateTime  @default(now())
+  processedAt   DateTime?
+
+  @@index([status, createdAt])
+  @@map("outbox_events")
+}
+
